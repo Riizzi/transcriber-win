@@ -1,5 +1,7 @@
 faster-whisper>=1.1
-fastapi
+fastapi>=0.110
+# opentelemetry-api 1.46 quebra o FastAPI 0.165 (get_logger mudou de assinatura)
+opentelemetry-api<1.46
 uvicorn[standard]
 python-multipart
 python-docx
