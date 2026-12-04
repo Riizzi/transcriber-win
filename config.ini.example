@@ -1,0 +1,74 @@
+; =====================================================================
+;  Configuração do Transcritor de Atas
+;  Copie este arquivo para "config.ini" (o instalar.bat já faz isso)
+;  e preencha os campos. Linhas iniciadas com ";" são comentários.
+; =====================================================================
+
+[servidor]
+host = 127.0.0.1
+porta = 7100
+; abre o navegador automaticamente ao iniciar
+abrir_navegador = sim
+
+[rede]
+; Só preencha se a rede exigir proxy (erro "407 authentication required").
+; Endereço em: Configurações > Rede e Internet > Proxy (ex.: 10.1.2.3:8080)
+proxy =
+; Login da rede do trabalho (o mesmo do Windows, geralmente)
+proxy_usuario =
+proxy_senha =
+
+[transcricao]
+; Modelos: tiny, base, small, medium, large-v3, large-v3-turbo
+; Em notebook sem placa de vídeo NVIDIA, "small" é rápido e "large-v3-turbo"
+; é o mais preciso (mais lento). Para reunião gravada, prefira o turbo.
+modelo = large-v3-turbo
+; Modelo usado no modo "Ao vivo" (precisa ser rápido em CPU)
+modelo_ao_vivo = small
+; cpu (padrão, funciona em qualquer PC) ou cuda (GPU NVIDIA com CUDA 12 e cuDNN 9 instalados)
+dispositivo = cpu
+; int8 é o mais leve em CPU; float16 para GPU
+precisao = int8
+idioma_padrao = pt
+
+[ata]
+; Provedor do modelo de linguagem que redige a ata:
+;   gemini    -> Google Gemini (chave em https://aistudio.google.com/apikey)
+;   anthropic -> Claude (chave em https://console.anthropic.com)
+;   openai    -> qualquer API compatível com OpenAI, inclusive Ollama local
+;                (url_base = http://localhost:11434/v1, chave pode ficar vazia)
+provedor = gemini
+modelo = gemini-3.5-flash
+; Usado se o modelo principal estiver sobrecarregado (erro 503). Deixe vazio para não usar.
+modelo_reserva = gemini-3.1-flash-lite-preview
+chave_api =
+url_base =
+; Cabeçalho impresso no topo da ata
+orgao = GOVERNO DO ESTADO DE MINAS GERAIS
+unidade = Secretaria-Geral
+subunidade = Superintendência Geral de Gestão e Captação de Recursos
+; Cidade usada no fecho da ata ("Belo Horizonte, 4 de novembro de 2026")
+cidade = Belo Horizonte
+; Pasta onde as atas e transcrições ficam salvas
+pasta_saida = atas
+
+[email]
+; nenhum  = só salva a ata na pasta (padrão)
+; outlook = usa o Outlook clássico instalado e logado no PC
+; smtp    = servidor SMTP (ex.: Gmail com senha de app). Redes corporativas costumam bloquear.
+; Se o envio falhar, a ata continua salva na pasta.
+metodo = nenhum
+; Destinatários padrão (separe por vírgula). Podem ser alterados na tela.
+destinatarios =
+; Em "outlook": envia direto (sim) ou só abre o rascunho para revisar (nao)
+enviar_direto = nao
+
+; ---- só para metodo = smtp ----
+smtp_servidor = smtp.gmail.com
+smtp_porta = 587
+; tls (porta 587), ssl (porta 465) ou nenhum
+smtp_seguranca = tls
+smtp_usuario =
+; No Gmail use uma "senha de app": https://myaccount.google.com/apppasswords
+smtp_senha =
+remetente =

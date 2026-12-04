@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Transcritor de Atas</title>
+<link rel="icon" href="/static/icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #FAF7F2; --card: #FFFDF9; --text: #292524; --muted: #78716C;
+    --border: #E8DFD1; --shadow: #E5DCD0; --tab: #F1EBE1; --accent: #292524;
+    --red: #B4432F; --green: #4D7C4A; --amber: #A16207;
+    --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --mono: "Space Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px;
+         line-height: 1.5; padding: 28px 16px 80px; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+           flex-wrap: wrap; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 32px; font-weight: 700; letter-spacing: -.6px; line-height: 1.1; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-family: var(--mono); font-size: 11px; padding: 3px 9px; border: 1px solid var(--border);
+          background: var(--card); border-radius: 4px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .chip.ok .dot { background: var(--green); } .chip.err .dot { background: var(--red); }
+
+  .step { margin-bottom: 26px; }
+  .step-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 0; }
+  .folder-tab { display: inline-block; font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+                padding: 5px 14px 4px; background: var(--tab); border: 1px solid var(--border);
+                border-bottom: none; border-radius: 7px 7px 0 0; text-transform: uppercase; letter-spacing: .05em; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 0 8px 8px 8px;
+          box-shadow: 2px 2px 0 var(--shadow); padding: 20px; }
+  .card + .card { margin-top: 14px; border-radius: 8px; }
+  .step.locked .card { opacity: .5; pointer-events: none; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .tab { font-family: var(--sans); font-size: 13px; font-weight: 600; padding: 7px 16px; cursor: pointer;
+         background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0;
+         color: var(--muted); margin-bottom: -1px; }
+  .tab.active { background: var(--card); border-color: var(--border); color: var(--text); }
+  .pane { display: none; } .pane.active { display: block; }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  input, select, textarea { width: 100%; font-family: var(--sans); font-size: 14px; color: var(--text);
+    background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 8px 11px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: #B8AC9A; }
+  textarea { resize: vertical; min-height: 70px; line-height: 1.55; }
+  textarea.big { min-height: 220px; font-size: 13.5px; }
+  .grid { display: grid; gap: 12px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: 2fr 1fr 1fr 1fr; }
+  @media (max-width: 700px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+  .mt { margin-top: 14px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .hint code, .mono { font-family: var(--mono); font-size: 11.5px; }
+
+  .btn { font-family: var(--sans); font-size: 13.5px; font-weight: 600; padding: 9px 18px; cursor: pointer;
+         border: 1px solid var(--text); background: var(--text); color: var(--card); border-radius: 6px;
+         box-shadow: 2px 2px 0 var(--shadow); display: inline-flex; align-items: center; gap: 8px;
+         transition: transform .05s, box-shadow .05s; white-space: nowrap; }
+  .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--shadow); }
+  .btn.ghost { background: var(--card); color: var(--text); border-color: var(--border); }
+  a.btn { text-decoration: none; }
+  .btn.danger { background: var(--red); border-color: var(--red); }
+  .btn.small { padding: 5px 11px; font-size: 12px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row.end { justify-content: flex-end; }
+  .spacer { flex: 1; }
+
+  .drop { border: 1.5px dashed #CFC4B3; border-radius: 8px; padding: 30px; text-align: center;
+          cursor: pointer; color: var(--muted); background: #FDFBF7; }
+  .drop.drag { border-color: var(--text); background: var(--tab); }
+  .drop strong { color: var(--text); display: block; margin-top: 4px; word-break: break-all; }
+
+  .rec { display: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pulse 1.2s infinite; }
+  .recording .rec { display: inline-block; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .timer { font-family: var(--mono); font-size: 15px; }
+  .progress { height: 6px; background: var(--tab); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-top: 12px; display: none; }
+  .progress div { height: 100%; width: 0; background: var(--text); transition: width .3s; }
+  .status-line { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+
+  .spinner { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.35); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+  .btn.ghost .spinner { border-color: rgba(0,0,0,.15); border-top-color: var(--text); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; right: 18px; bottom: 18px; max-width: 420px; padding: 12px 16px; border-radius: 6px;
+           background: var(--card); border: 1px solid var(--border); box-shadow: 2px 2px 0 var(--shadow);
+           font-size: 13px; display: none; z-index: 10; }
+  .toast.err { border-color: var(--red); color: var(--red); }
+  .toast.ok { border-color: var(--green); }
+  .toast.warn { border-color: #E9D29A; background: #FEF6E0; color: #713F12; }
+  .banner { border: 1px solid #E9D29A; background: #FEF6E0; color: #713F12; border-radius: 8px; padding: 11px 16px; margin-bottom: 18px; font-size: 13.5px; display: none; }
+  .banner a { color: inherit; font-weight: 600; }
+  .status-line.warn { color: #713F12; font-family: var(--sans); font-size: 13px; background: #FEF6E0; border: 1px solid #E9D29A; border-radius: 6px; padding: 8px 12px; margin-top: 12px; }
+  .status-line.ok { color: var(--green); font-family: var(--sans); font-size: 13px; margin-top: 12px; }
+
+  .sec-label { font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase;
+               letter-spacing: .06em; margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+               display: flex; justify-content: space-between; align-items: center; }
+  .sec-label:first-child { margin-top: 0; }
+  .item-block { border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #FDFBF7; }
+  table.enc { width: 100%; border-collapse: collapse; }
+  table.enc th { font-size: 11.5px; text-align: left; color: var(--muted); font-weight: 600; padding: 0 6px 5px; }
+  table.enc td { padding: 3px; vertical-align: top; }
+  table.enc td:first-child { font-family: var(--mono); font-size: 12px; width: 26px; padding-top: 11px; color: var(--muted); }
+  table.enc textarea { min-height: 38px; padding: 6px 9px; font-size: 13px; }
+  .x { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 6px; line-height: 1; }
+  .x:hover { color: var(--red); }
+  iframe.preview { width: 100%; height: 600px; border: 1px solid var(--border); border-radius: 6px; background: #fff; margin-top: 14px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Transcritor de Atas</h1>
+  <div class="row">
+  <div class="chips">
+    <span class="chip" id="chipModel"><span class="dot"></span><span>carregando modelo…</span></span>
+    <span class="chip" id="chipLlm"><span class="dot"></span><span>ata</span></span>
+    <span class="chip" id="chipMail"><span class="dot"></span><span>e-mail</span></span>
+  </div>
+  <a class="btn ghost small" href="/config">Configurações</a>
+  </div>
+</header>
+
+<div class="banner" id="cfgBanner">A chave do Gemini ainda não foi configurada: dá para transcrever, mas não gerar a ata. <a href="/config">Abrir Configurações</a></div>
+
+<!-- 1. TRANSCRIÇÃO -->
+<section class="step" id="step1">
+  <span class="folder-tab">1 · Transcrição</span>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-pane="live">Ao vivo</button>
+      <button class="tab" data-pane="file">Arquivo</button>
+      <button class="tab" data-pane="yt">YouTube</button>
+    </div>
+
+    <div class="pane active" id="pane-live">
+      <div class="grid g3" style="align-items:end">
+        <div>
+          <label>Fonte</label>
+          <select id="liveSource">
+            <option value="both">Áudio do PC + microfone</option>
+            <option value="system">Só áudio do PC (Teams, Meet…)</option>
+            <option value="mic">Só microfone (reunião presencial)</option>
+          </select>
+        </div>
+        <div>
+          <label>Idioma</label>
+          <select id="liveLang" class="lang"></select>
+        </div>
+        <div class="row end" id="liveCtl">
+          <span class="rec"></span><span class="timer" id="timer">00:00</span>
+          <button class="btn" id="liveStart">Gravar</button>
+          <button class="btn danger" id="liveStop" style="display:none">Parar</button>
+        </div>
+      </div>
+      <div class="status-line" id="liveStatus"></div>
+      <p class="hint" id="devHint">O áudio do PC é capturado direto da saída de som padrão do Windows: não precisa instalar nada. Use fone se a reunião for no PC e você quiser gravar só o que sai dele.</p>
+    </div>
+
+    <div class="pane" id="pane-file">
+      <div class="drop" id="drop">Solte aqui o áudio ou vídeo da reunião, ou clique para escolher
+        <strong id="fileName"></strong>
+        <input type="file" id="fileInput" accept="audio/*,video/*" hidden />
+      </div>
+      <div class="grid g2 mt" style="align-items:end">
+        <div><label>Idioma</label><select id="fileLang" class="lang"></select></div>
+        <div class="row end"><button class="btn" id="fileBtn" disabled>Transcrever</button></div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-yt">
+      <label>Link do vídeo</label>
+      <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=…" />
+      <div class="grid g2 mt" style="align-items:end">
+        <div><label>Idioma</label><select id="ytLang" class="lang"></select></div>
+        <div class="row end"><button class="btn" id="ytBtn">Baixar e transcrever</button></div>
+      </div>
+    </div>
+
+    <div class="progress" id="prog"><div></div></div>
+    <div class="status-line" id="jobStatus"></div>
+  </div>
+
+  <div class="card" id="transCard" style="display:none">
+    <div class="row" style="margin-bottom:8px">
+      <label style="margin:0">Transcrição <span class="mono" id="transMeta"></span></label>
+      <span class="spacer"></span>
+      <button class="btn ghost small" id="refineBtn" style="display:none" title="Transcreve de novo a gravação com o modelo mais preciso">Refinar com modelo preciso</button>
+      <a class="btn ghost small" id="dlTxt" download="transcricao.txt">.txt</a>
+      <a class="btn ghost small" id="dlSrt" download="transcricao.srt" style="display:none">.srt</a>
+    </div>
+    <textarea class="big" id="transOut" placeholder="A transcrição aparece aqui. Você pode corrigir antes de gerar a ata."></textarea>
+  </div>
+</section>
+
+<!-- 2. DADOS -->
+<section class="step locked" id="step2">
+  <span class="folder-tab">2 · Dados da reunião</span>
+  <div class="card">
+    <div class="grid g4">
+      <div><label>Título / assunto</label><input id="mTitulo" placeholder="Ex.: Alinhamento do Painel de Gestão" /></div>
+      <div><label>Data</label><input type="date" id="mData" /></div>
+      <div><label>Início</label><input type="time" id="mInicio" /></div>
+      <div><label>Término</label><input type="time" id="mFim" /></div>
+    </div>
+    <div class="grid g3 mt">
+      <div><label>Local / modalidade</label><input id="mLocal" placeholder="Ex.: Virtual (Teams)" /></div>
+      <div><label>Coordenação</label><input id="mCoord" placeholder="Quem conduziu" /></div>
+      <div><label>Redação da ata</label><input id="mRedator" placeholder="Seu nome (opcional)" /></div>
+    </div>
+    <div class="grid g2 mt">
+      <div><label>Participantes <span class="mono">(um por linha: Nome – cargo/unidade)</span></label>
+        <textarea id="mPart" rows="4"></textarea></div>
+      <div><label>Pauta <span class="mono">(opcional, um item por linha)</span></label>
+        <textarea id="mPauta" rows="4"></textarea></div>
+    </div>
+    <div class="mt"><label>Instruções extras para a ata <span class="mono">(opcional)</span></label>
+      <input id="mInstr" placeholder="Ex.: dar destaque aos prazos de conclusão ; omitir a conversa inicial" /></div>
+    <div class="row end mt"><button class="btn" id="genBtn">Gerar ata</button></div>
+  </div>
+</section>
+
+<!-- 3. ATA -->
+<section class="step locked" id="step3">
+  <span class="folder-tab">3 · Ata</span>
+  <div class="card" id="ataCard">
+    <p class="hint" style="margin:0">Gere a ata para revisar e editar aqui.</p>
+  </div>
+  <div class="card" id="sendCard" style="display:none">
+    <div id="destBox" style="margin-bottom:14px">
+      <label>Destinatários <span class="mono">(separe por vírgula)</span></label>
+      <input id="dest" placeholder="nome@governo.mg.gov.br, ..." />
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="prevBtn">Pré-visualizar e-mail</button>
+      <button class="btn ghost" id="docxBtn">Baixar .docx</button>
+      <button class="btn ghost" id="folderBtn">Abrir pasta das atas</button>
+      <span class="spacer"></span>
+      <button class="btn" id="sendBtn">Enviar por e-mail</button>
+    </div>
+    <div class="status-line" id="sendStatus"></div>
+    <iframe class="preview" id="preview"></iframe>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LANGS = [["pt","Português"],["auto","Detectar"],["en","Inglês"],["es","Espanhol"],["fr","Francês"]];
+let CONFIG = null;
+const T = { text: "", segments: [], recording: null, source: null };  // transcrição atual
+let ATA = null;
+
+function toast(msg, kind = "err") {
+  const t = $("toast"); t.textContent = msg; t.className = "toast " + kind; t.style.display = "block";
+  t.title = "Clique para fechar"; t.onclick = () => t.style.display = "none";
+  clearTimeout(t._h); if (kind !== "err") t._h = setTimeout(() => t.style.display = "none", 5000);
+}
+function busy(btn, on, label) {
+  if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span> ${label || "Aguarde…"}`; btn.disabled = true; }
+  else { btn.innerHTML = btn.dataset.l || btn.innerHTML; btn.disabled = false; }
+}
+async function api(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || "Erro " + r.status);
+  return d;
+}
+function chip(id, text, ok) {
+  const c = $(id); c.className = "chip " + (ok === true ? "ok" : ok === false ? "err" : "");
+  c.lastElementChild.textContent = text;
+}
+const pad = (n) => String(n).padStart(2, "0");
+const hhmm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const fmt = (s) => pad(Math.floor(s / 60)) + ":" + pad(Math.floor(s % 60));
+
+// ---------- status ----------
+async function pollStatus() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    if (!CONFIG) {
+      CONFIG = s;
+      document.querySelectorAll("select.lang").forEach(sel => {
+        sel.innerHTML = LANGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+        sel.value = s.idioma || "pt";
+      });
+      $("dest").value = s.email.destinatarios || "";
+      chip("chipLlm", s.llm.configurado ? `ata · ${s.llm.modelo || s.llm.provedor}` : "ata · sem chave", s.llm.configurado);
+      if (!s.llm.configurado) $("cfgBanner").style.display = "block";
+      const m = s.email.metodo;
+      chip("chipMail", m === "nenhum" ? "salvar na pasta" : "e-mail · " + m, true);
+      $("sendBtn").textContent = m === "nenhum" ? "Salvar ata"
+        : m === "outlook" && !s.email.enviar_direto ? "Salvar e abrir no Outlook" : "Salvar e enviar por e-mail";
+      $("destBox").style.display = m === "nenhum" ? "none" : "";
+    }
+    if (s.loaded) return chip("chipModel", `${s.model} · ${s.device}`, true);
+    if (s.error) return chip("chipModel", "erro no modelo: " + s.error.slice(0, 60), false);
+    chip("chipModel", `carregando ${s.model || "modelo"}…`);
+    setTimeout(pollStatus, 2000);
+  } catch { setTimeout(pollStatus, 3000); }
+}
+pollStatus();
+$("mData").value = new Date().toISOString().slice(0, 10);
+
+fetch("/api/audio-devices").then(r => r.json()).then(d => {
+  if (d.ok) $("devHint").innerHTML = `Saída capturada: <span class="mono">${d.saida}</span> · Microfone: <span class="mono">${d.microfone}</span>. Para trocar, mude o dispositivo padrão nas configurações de som do Windows.`;
+  else $("devHint").textContent = d.error;
+}).catch(() => {});
+
+// ---------- tabs ----------
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab, .pane").forEach(x => x.classList.remove("active"));
+  t.classList.add("active"); $("pane-" + t.dataset.pane).classList.add("active");
+});
+
+// ---------- transcrição: resultado ----------
+function setTranscript(text, segments, meta, srt) {
+  T.text = text; T.segments = segments || [];
+  $("transCard").style.display = "block";
+  $("transOut").value = text;
+  $("transMeta").textContent = meta ? "· " + meta : "";
+  $("dlTxt").href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  if (srt) { $("dlSrt").style.display = ""; $("dlSrt").href = URL.createObjectURL(new Blob([srt], { type: "text/plain" })); }
+  else $("dlSrt").style.display = "none";
+  $("step2").classList.remove("locked");
+}
+$("transOut").addEventListener("input", () => {
+  // se o usuário editar o texto, a ata usa o texto editado (sem marcações de tempo)
+  T.text = $("transOut").value; T.segments = [];
+});
+
+async function runJob(jobId, btn) {
+  const prog = $("prog"), bar = prog.firstElementChild;
+  prog.style.display = "block"; bar.style.width = "0";
+  const t0 = Date.now();
+  while (true) {
+    await new Promise(r => setTimeout(r, 1200));
+    const j = await (await fetch("/api/jobs/" + jobId)).json();
+    bar.style.width = Math.round(j.progress * 100) + "%";
+    const el = fmt((Date.now() - t0) / 1000);
+    $("jobStatus").textContent = `${j.status} · ${Math.round(j.progress * 100)}% · ${el}`;
+    if (j.status === "ok") {
+      const r = j.result;
+      setTranscript(r.text, r.segments, `${r.language} · ${fmt(r.duration)} de áudio · ${r.text.split(/\s+/).length} palavras`, r.srt);
+      $("jobStatus").textContent = `concluído em ${el}`;
+      break;
+    }
+    if (j.status === "erro") {
+      toast(j.error);
+      $("jobStatus").innerHTML = `<span style="color:var(--red);font-family:var(--sans);font-size:13px;white-space:pre-wrap;user-select:all">Erro: ${esc(j.error)}</span>`;
+      break;
+    }
+  }
+  prog.style.display = "none";
+  if (btn) busy(btn, false);
+}
+
+// ---------- arquivo ----------
+let file = null;
+const drop = $("drop");
+drop.onclick = () => $("fileInput").click();
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("drag"); };
+drop.ondragleave = () => drop.classList.remove("drag");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("drag"); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
+$("fileInput").onchange = (e) => e.target.files[0] && pick(e.target.files[0]);
+function pick(f) { file = f; $("fileName").textContent = `${f.name} · ${(f.size / 1e6).toFixed(1)} MB`; $("fileBtn").disabled = false; }
+$("fileBtn").onclick = async () => {
+  const btn = $("fileBtn"); busy(btn, true, "Enviando…");
+  try {
+    const fd = new FormData(); fd.append("file", file); fd.append("language", $("fileLang").value);
+    const r = await fetch("/api/transcribe/file", { method: "POST", body: fd });
+    const d = await r.json(); if (!r.ok) throw new Error(d.detail);
+    btn.innerHTML = '<span class="spinner"></span> Transcrevendo…';
+    $("refineBtn").style.display = "none";
+    await runJob(d.job, btn);
+  } catch (e) { toast(e.message); busy(btn, false); }
+};
+
+// ---------- youtube ----------
+$("ytBtn").onclick = async () => {
+  const url = $("ytUrl").value.trim(); if (!url) return toast("Cole um link.");
+  const btn = $("ytBtn"); busy(btn, true, "Processando…");
+  try {
+    const d = await api("/api/transcribe/youtube", { url, language: $("ytLang").value });
+    $("refineBtn").style.display = "none";
+    await runJob(d.job, btn);
+  } catch (e) { toast(e.message); busy(btn, false); }
+};
+
+// ---------- ao vivo ----------
+let ws = null, tStart = 0, tInt = null, liveText = "";
+$("liveStart").onclick = () => {
+  const src = $("liveSource").value;
+  ws = new WebSocket(`ws://${location.host}/ws/live?source=${src}&language=${$("liveLang").value}`);
+  liveText = ""; T.recording = null;
+  setTranscript("", [], "ao vivo");
+  $("refineBtn").style.display = "none";
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "append") {
+      liveText += (liveText ? " " : "") + m.text;
+      $("transOut").value = liveText; $("transOut").scrollTop = 1e9; T.text = liveText;
+    } else if (m.type === "status") $("liveStatus").textContent = m.text;
+    else if (m.type === "error") { toast(m.text); stopUi(); }
+    else if (m.type === "done") {
+      T.recording = m.recording;
+      setTranscript(liveText, [], `ao vivo · ${fmt(m.duration)} · gravação salva`);
+      $("liveStatus").textContent = `Gravação salva: ${m.recording}`;
+      $("refineBtn").style.display = "";
+      $("mFim").value = hhmm(new Date());
+      ws.close();
+    }
+  };
+  ws.onopen = () => {
+    tStart = Date.now();
+    if (!$("mInicio").value) $("mInicio").value = hhmm(new Date());
+    tInt = setInterval(() => $("timer").textContent = fmt((Date.now() - tStart) / 1000), 500);
+    $("liveCtl").classList.add("recording");
+    $("liveStart").style.display = "none"; $("liveStop").style.display = "";
+  };
+  ws.onerror = () => { toast("Falha ao conectar com o servidor."); stopUi(); };
+};
+function stopUi() {
+  clearInterval(tInt); $("liveCtl").classList.remove("recording");
+  $("liveStart").style.display = ""; $("liveStop").style.display = "none";
+}
+$("liveStop").onclick = () => {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "stop" }));
+  $("liveStatus").textContent = "Finalizando…"; stopUi();
+};
+$("refineBtn").onclick = async () => {
+  if (!T.recording) return;
+  const btn = $("refineBtn"); busy(btn, true, "Refinando…");
+  try {
+    const d = await api("/api/transcribe/recording", { recording: T.recording, language: $("liveLang").value });
+    await runJob(d.job, btn);
+  } catch (e) { toast(e.message); busy(btn, false); }
+};
+
+// ---------- dados ----------
+function meta() {
+  return {
+    titulo: $("mTitulo").value.trim(), data: $("mData").value, inicio: $("mInicio").value, fim: $("mFim").value,
+    local: $("mLocal").value.trim(), coordenacao: $("mCoord").value.trim(), redator: $("mRedator").value.trim(),
+    participantes: $("mPart").value.trim().split("\n").filter(Boolean).join("; "),
+    pauta: $("mPauta").value.trim().split("\n").filter(Boolean).join("; "),
+    instrucoes: $("mInstr").value.trim(),
+  };
+}
+$("genBtn").onclick = async () => {
+  const text = $("transOut").value.trim();
+  if (text.length < 20) return toast("A transcrição está vazia.");
+  if (CONFIG && !CONFIG.llm.configurado) return toast("Configure a chave do Gemini em Configurações para gerar a ata.", "warn");
+  const btn = $("genBtn"); busy(btn, true, "Redigindo a ata…");
+  try {
+    const d = await api("/api/ata/gerar", { transcricao: text, segments: T.segments, meta: meta() });
+    ATA = d.ata; renderAta();
+    $("step3").classList.remove("locked"); $("sendCard").style.display = "block";
+    $("step3").scrollIntoView({ behavior: "smooth" });
+  } catch (e) { toast(e.message); }
+  finally { busy(btn, false); }
+};
+
+// ---------- ata (editor) ----------
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lines = (arr) => (arr || []).join("\n");
+function renderAta() {
+  const a = ATA;
+  const part = a.participantes.map(p => p.vinculo && p.vinculo !== "Não informado" ? `${p.nome} – ${p.vinculo}` : p.nome).join("\n");
+  $("ataCard").innerHTML = `
+    <div class="sec-label">Identificação</div>
+    <div class="grid g2"><div><label>Título</label><input data-f="titulo" value="${esc(a.titulo)}"></div>
+      <div><label>Assunto</label><input data-f="assunto" value="${esc(a.assunto)}"></div></div>
+    <div class="grid g2 mt"><div><label>Participantes <span class="mono">(Nome – cargo/unidade)</span></label><textarea data-f="participantes" rows="4">${esc(part)}</textarea></div>
+      <div><label>Pauta <span class="mono">(um por linha)</span></label><textarea data-f="pauta" rows="4">${esc(lines(a.pauta))}</textarea></div></div>
+    <div class="sec-label">Resumo</div>
+    <textarea data-f="resumo" rows="4">${esc(a.resumo)}</textarea>
+    <div class="sec-label">Relato da discussão <button class="btn ghost small" id="addDisc">+ item</button></div>
+    <div id="disc"></div>
+    <div class="sec-label">Deliberações <span class="mono" style="font-weight:400;text-transform:none">uma por linha</span></div>
+    <textarea data-f="deliberacoes" rows="3">${esc(lines(a.deliberacoes))}</textarea>
+    <div class="sec-label">Encaminhamentos <button class="btn ghost small" id="addEnc">+ linha</button></div>
+    <table class="enc"><thead><tr><th>#</th><th>Ação</th><th style="width:24%">Responsável</th><th style="width:17%">Prazo</th><th></th></tr></thead><tbody id="enc"></tbody></table>
+    <div class="sec-label">Pendências e pontos em aberto</div>
+    <textarea data-f="pendencias" rows="3">${esc(lines(a.pendencias))}</textarea>
+    <div class="grid g2 mt"><div><label>Próxima reunião</label><input data-f="proxima_reuniao" value="${esc(a.proxima_reuniao)}"></div>
+      <div><label>Observações</label><input data-f="observacoes" value="${esc(a.observacoes)}"></div></div>`;
+  renderDisc(); renderEnc();
+  $("addDisc").onclick = () => { collect(); ATA.discussao.push({ item: "", momento: "", sintese: "" }); renderDisc(); };
+  $("addEnc").onclick = () => { collect(); ATA.encaminhamentos.push({ acao: "", responsavel: "", prazo: "" }); renderEnc(); };
+}
+function renderDisc() {
+  $("disc").innerHTML = ATA.discussao.map((d, i) => `
+    <div class="item-block" data-i="${i}">
+      <div class="row"><input data-d="item" value="${esc(d.item)}" style="flex:1;font-weight:600">
+        <span class="mono" style="color:var(--muted)">${esc(d.momento)}</span>
+        <button class="x" data-rm-d="${i}" title="Remover">×</button></div>
+      <textarea data-d="sintese" rows="4" class="mt" style="margin-top:8px">${esc(d.sintese)}</textarea>
+    </div>`).join("") || '<p class="hint">Sem itens.</p>';
+  document.querySelectorAll("[data-rm-d]").forEach(b => b.onclick = () => { collect(); ATA.discussao.splice(+b.dataset.rmD, 1); renderDisc(); });
+}
+function renderEnc() {
+  $("enc").innerHTML = ATA.encaminhamentos.map((e, i) => `
+    <tr data-i="${i}"><td>${i + 1}</td>
+      <td><textarea data-e="acao" rows="1">${esc(e.acao)}</textarea></td>
+      <td><textarea data-e="responsavel" rows="1">${esc(e.responsavel)}</textarea></td>
+      <td><textarea data-e="prazo" rows="1">${esc(e.prazo)}</textarea></td>
+      <td><button class="x" data-rm-e="${i}" title="Remover">×</button></td></tr>`).join("");
+  document.querySelectorAll("[data-rm-e]").forEach(b => b.onclick = () => { collect(); ATA.encaminhamentos.splice(+b.dataset.rmE, 1); renderEnc(); });
+}
+function collect() {
+  const f = (k) => document.querySelector(`[data-f="${k}"]`).value;
+  const ls = (k) => f(k).split("\n").map(s => s.trim()).filter(Boolean);
+  ATA.titulo = f("titulo"); ATA.assunto = f("assunto"); ATA.resumo = f("resumo");
+  ATA.pauta = ls("pauta"); ATA.deliberacoes = ls("deliberacoes"); ATA.pendencias = ls("pendencias");
+  ATA.proxima_reuniao = f("proxima_reuniao"); ATA.observacoes = f("observacoes");
+  ATA.participantes = ls("participantes").map(l => {
+    const [nome, ...rest] = l.split(/\s+[–-]\s+/);
+    return { nome: nome.trim(), vinculo: rest.join(" – ").trim() || "Não informado", origem: "" };
+  });
+  ATA.discussao = [...document.querySelectorAll("#disc .item-block")].map(b => ({
+    item: b.querySelector('[data-d="item"]').value, sintese: b.querySelector('[data-d="sintese"]').value,
+    momento: ATA.discussao[+b.dataset.i]?.momento || "",
+  }));
+  ATA.encaminhamentos = [...document.querySelectorAll("#enc tr")].map(r => ({
+    acao: r.querySelector('[data-e="acao"]').value, responsavel: r.querySelector('[data-e="responsavel"]').value,
+    prazo: r.querySelector('[data-e="prazo"]').value,
+  }));
+  return ATA;
+}
+const payload = () => ({ ata: collect(), meta: meta(), transcricao: $("transOut").value, segments: T.segments,
+                         destinatarios: $("dest").value });
+
+$("prevBtn").onclick = async () => {
+  try {
+    const d = await api("/api/ata/preview", payload());
+    const fr = $("preview"); fr.style.display = "block";
+    fr.srcdoc = `<div style="font:13px Arial;color:#78716c;padding:10px 14px;border-bottom:1px solid #eee">Assunto: <b style="color:#292524">${esc(d.assunto)}</b></div><div style="padding:18px">${d.html}</div>`;
+  } catch (e) { toast(e.message); }
+};
+$("docxBtn").onclick = async () => {
+  const btn = $("docxBtn"); busy(btn, true, "Gerando…");
+  try {
+    const r = await fetch("/api/ata/docx", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) });
+    if (!r.ok) throw new Error((await r.json()).detail);
+    const name = (r.headers.get("content-disposition") || "").match(/filename="?([^";]+)/)?.[1] || "ata.docx";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = decodeURIComponent(name); a.click();
+  } catch (e) { toast(e.message); }
+  finally { busy(btn, false); }
+};
+$("folderBtn").onclick = () => api("/api/abrir-pasta", {}).catch(e => toast(e.message));
+$("sendBtn").onclick = async () => {
+  const btn = $("sendBtn"); busy(btn, true, "Salvando…");
+  try {
+    const d = await api("/api/ata/enviar", payload());
+    const kind = d.estado === "aviso" ? "warn" : "ok";
+    $("sendStatus").className = "status-line " + kind;
+    $("sendStatus").textContent = (kind === "warn" ? "Atenção: " : "") + d.mensagem;
+    toast(kind === "warn" ? "Ata salva, mas o e-mail não foi enviado." : "Pronto.", kind);
+  } catch (e) { toast(e.message); }
+  finally { busy(btn, false); }
+};
+</script>
+</body>
+</html>

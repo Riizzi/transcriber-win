@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+config.ini
+tmp/*
+!tmp/.gitkeep
+atas/*
+!atas/.gitkeep
+modelos/*
+!modelos/LEIA-ME.txt
+*.part

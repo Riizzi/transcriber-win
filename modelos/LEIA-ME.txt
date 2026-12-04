@@ -1,0 +1,8 @@
+Coloque aqui os modelos baixados pelo navegador, um por pasta:
+
+  modelos\large-v3-turbo\   (de https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/tree/main)
+  modelos\small\            (de https://huggingface.co/Systran/faster-whisper-small/tree/main)
+
+Em cada pasta devem ficar todos os arquivos da página (model.bin, config.json,
+tokenizer.json, vocabulary...), menos .gitattributes e README.md.
+O programa encontra as pastas sozinho; não precisa mudar o config.ini.
